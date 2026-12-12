@@ -88,6 +88,9 @@ _SCROLL_WHEEL = {"down": (0, 1), "up": (0, -1), "right": (1, 0), "left": (-1, 0)
 # Android and iOS lift a list row or a draggable view only after a long press (400 to 500 ms by default), so a touch drag
 # holds before it moves; a mouse drag moves at once. The pause at the end lets the target take the hover before the drop.
 _TOUCH_DRAG_HOLD_S = 1.0
+# Android emulator fingerprint ids: the first enrolled print, and one nothing enrols by default.
+_ENROLLED_PRINT = 1
+_UNKNOWN_PRINT = 10
 _DRAG_MOVE_MS = 1000
 _DROP_PAUSE_S = 0.5
 _XA11Y_CHORD = "xa11y: chord"
@@ -2097,6 +2100,33 @@ class Appium(DriverInterface):
             raise_if_session_dead(e)
             raise OpticsError(
                 Code.E0401, message=f"Could not set the clipboard: {plain(e)}", cause=e
+            ) from e
+
+    @supported_on(*MOBILE)
+    def send_biometric(self, matches: bool, kind: str, event_name: Optional[str] = None) -> None:
+        """Answer the biometric prompt of an Android emulator or an iOS simulator; a real device has no such control."""
+        driver = self._require_driver()
+        ios = self._is_ios()
+        if not ios and kind != "fingerprint":
+            raise OpticsError(Code.E0105, message="An Android emulator answers a fingerprint prompt only, not a face prompt")
+        if event_name:
+            self.event_sdk.capture_event(event_name)
+        try:
+            if ios:
+                driver.execute_script("mobile: enrollBiometric", {"isEnabled": True})
+                driver.execute_script(
+                    "mobile: sendBiometricMatch",
+                    {"type": "touchId" if kind == "fingerprint" else "faceId", "match": matches},
+                )
+            else:
+                # The emulator enrols print 1; a print it does not know fails the prompt.
+                driver.execute_script(
+                    "mobile: fingerprint", {"fingerprintId": _ENROLLED_PRINT if matches else _UNKNOWN_PRINT}
+                )
+        except Exception as e:
+            raise_if_session_dead(e)
+            raise OpticsError(
+                Code.E0401, message=f"Could not answer the biometric prompt: {plain(e)}", cause=e
             ) from e
 
     @_on_tv

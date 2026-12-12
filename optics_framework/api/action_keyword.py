@@ -200,6 +200,8 @@ _NO_AOI = (0.0, 0.0, 100.0, 100.0)
 # The round trip, reopening the app included, must finish inside one Appium request (300 s) and one MCP call (100 s by default).
 _MAX_BACKGROUND_S = 60
 _ORIENTATIONS = ("portrait", "landscape")
+_BIOMETRIC_RESULTS = ("match", "fail")
+_BIOMETRIC_KINDS = ("fingerprint", "face")
 
 
 def _bounded(value: Any, name: str, low: int, high: int, parse: Callable[[Any], Any] = int) -> Any:
@@ -1598,6 +1600,27 @@ class ActionKeyword:
             raise OpticsError(Code.E0403, message=f"'orientation' must be portrait or landscape, got '{str(orientation)[:20]}'")
         self._save_screenshot_if_available(self._capture_screenshot_safe(), "rotate_device")
         self.driver.rotate(wanted, event_name=event_name)
+
+    def send_biometric(self, result: str = "match", kind: str = "fingerprint", event_name: Optional[str] = None) -> None:
+        """
+        Answer the fingerprint or face prompt on the screen, so a biometric sign-in can be tested end to end.
+
+        Works on an Android emulator (fingerprint only) and an iOS simulator (fingerprint or face, enrolled
+        first if it is not). A real device has no control for it, and the keyword fails there. Other drivers
+        raise E0105.
+
+        :param result: match to pass the prompt, fail to reject it. Default: match.
+        :param kind: fingerprint or face. Default: fingerprint.
+        :param event_name: The event triggering the scan.
+        """
+        outcome, sensor = str(result).strip().lower(), str(kind).strip().lower()
+        if outcome not in _BIOMETRIC_RESULTS:
+            raise OpticsError(Code.E0403, message=f"'result' must be match or fail, got '{str(result)[:20]}'")
+        if sensor not in _BIOMETRIC_KINDS:
+            raise OpticsError(Code.E0403, message=f"'kind' must be fingerprint or face, got '{str(kind)[:20]}'")
+        self._save_screenshot_if_available(self._capture_screenshot_safe(), "send_biometric")
+        internal_logger.info(f"Sending a {sensor} {outcome} to the biometric prompt")
+        self.driver.send_biometric(outcome == "match", sensor, event_name=event_name)
 
     def send_app_to_background(self, seconds: str = "5", event_name: Optional[str] = None) -> None:
         """

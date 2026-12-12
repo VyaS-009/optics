@@ -1214,6 +1214,13 @@ class Optics:
             raise ValueError(INVALID_SETUP)
         self.action_keyword.rotate_device(orientation=orientation, event_name=event_name)
 
+    @keyword("Send Biometric")
+    def send_biometric(self, result: str = "match", kind: str = "fingerprint", event_name: Optional[str] = None) -> None:
+        """Answer the fingerprint or face prompt on an emulator or simulator, passing it or failing it."""
+        if not self.action_keyword:
+            raise ValueError(INVALID_SETUP)
+        self.action_keyword.send_biometric(result=result, kind=kind, event_name=event_name)
+
     @keyword("Send App To Background")
     def send_app_to_background(self, seconds: str | float = "5", event_name: Optional[str] = None) -> None:
         """Leave the app for some seconds, then bring it back to the front."""

@@ -348,6 +348,10 @@ class DriverInterface(ABC):
         """Put plaintext ``text`` on the device clipboard."""
         self._unsupported("set_clipboard_text")
 
+    def send_biometric(self, matches: bool, kind: str, event_name: Optional[str] = None) -> None:
+        """Answer the device's biometric prompt as ``kind`` (``fingerprint`` or ``face``): a ``matches`` scan passes it, any other fails it."""
+        self._unsupported("send_biometric")
+
     def uses_host_clipboard(self) -> bool:
         """Whether the session's clipboard is the one of the machine the driver runs on, as a headed browser's is."""
         return False

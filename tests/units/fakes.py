@@ -116,6 +116,7 @@ class Phone:
         self.app, self.layers, self.below, self.loading = list(app), list(layers), list(below), list(loading)
         self.lookups, self.taps, self.swipes, self.typed, self.named, self.source_reads = [], [], [], [], [], 0
         self.clipboard = ""
+        self.biometrics = []
         self.holds, self.drags = [], []
         self.gone = False
         self.drawing, self.captures, self.far = drawing, 0, far
@@ -241,6 +242,10 @@ class PhoneDriver(DriverInterface):
     def set_clipboard_text(self, text, event_name=None):
         self._name(event_name)
         self.phone.clipboard = text
+
+    def send_biometric(self, matches, kind, event_name=None):
+        self._name(event_name)
+        self.phone.biometrics.append((matches, kind))
 
     def is_element_enabled(self, element):
         return element.enabled
